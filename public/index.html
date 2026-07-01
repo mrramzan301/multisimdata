@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIM Owner Details Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-card {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+        }
+        .server-btn {
+            background-color: #334155;
+            color: #cbd5e1;
+            border: 1px solid #475569;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+        }
+        .server-btn:hover {
+            background-color: #475569;
+            color: #fff;
+        }
+        .server-btn.active {
+            background-color: #0ea5e9;
+            color: #fff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(14, 165, 233, 0.4);
+        }
+        .result-box {
+            background-color: #0f172a;
+            border-left: 4px solid #0ea5e9;
+            border-radius: 8px;
+        }
+        .footer {
+            border-top: 1px solid #334155;
+            margin-top: 50px;
+            padding: 20px 0;
+            font-size: 0.9rem;
+        }
+        .wa-btn {
+            background-color: #25d366;
+            color: white;
+            border-radius: 50px;
+            padding: 5px 15px;
+            text-decoration: none;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .wa-btn:hover {
+            background-color: #20ba5a;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="main-card p-4 shadow-lg text-center mb-4">
+                <h2 class="mb-2 text-info"><i class="fa-solid fa-id-card"></i> SIM Owner Toolkit</h2>
+                <p class="text-muted small">Enter Mobile Number or CNIC to check details</p>
+                
+                <div class="input-group mb-3">
+                    <input type="text" id="searchQuery" class="form-control form-control-lg bg-dark text-white border-secondary" placeholder="e.g., 03097508053 or CNIC">
+                    <button class="btn btn-info btn-lg px-4" id="btnSearch" onclick="fetchData()"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+                </div>
+
+                <div class="mb-3">
+                    <label class="d-block text-muted small text-start mb-2 fw-bold">Select Database Server:</label>
+                    <div class="d-flex flex-wrap gap-2 justify-content-between">
+                        <button class="btn server-btn flex-fill active" onclick="setServer(1, this)">Server 1</button>
+                        <button class="btn server-btn flex-fill" onclick="setServer(2, this)">Server 2</button>
+                        <button class="btn server-btn flex-fill" onclick="setServer(3, this)">Server 3</button>
+                        <button class="btn server-btn flex-fill" onclick="setServer(4, this)">Server 4</button>
+                        <button class="btn server-btn flex-fill" onclick="setServer(5, this)">Server 5</button>
+                        <button class="btn server-btn flex-fill" onclick="setServer(6, this)">Server 6</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loading" class="text-center d-none my-4">
+                <div class="spinner-border text-info" role="status"></div>
+                <p class="mt-2 text-muted">Fetching data from Secure Server, please wait...</p>
+            </div>
+
+            <div id="resultsContainer"></div>
+        </div>
+    </div>
+</div>
+
+<footer class="footer text-center">
+    <div class="container">
+        <p class="mb-1 text-white-50">Developed by: <strong class="text-info">Ramzan Ahsan</strong></p>
+        <p class="mb-0">
+            <a href="https://chat.whatsapp.com/LoafyPWMGOv88oElxdwOB8" target="_blank" class="wa-btn">
+                <i class="fa-brands fa-whatsapp"></i> Join WhatsApp Group
+            </a>
+        </p>
+    </div>
+</footer>
+
+<script>
+    let selectedServer = 1;
+
+    function setServer(serverNum, element) {
+        selectedServer = serverNum;
+        // تمام بٹنز سے ایکٹو کلاس ہٹائیں
+        document.querySelectorAll('.server-btn').forEach(btn => btn.classList.remove('active'));
+        // کلک ہونے والے بٹن پر ایکٹو کلاس لگائیں
+        element.classList.add('active');
+    }
+
+    async function fetchData() {
+        const query = document.getElementById('searchQuery').value.trim();
+        const resultsContainer = document.getElementById('resultsContainer');
+        const loading = document.getElementById('loading');
+
+        if (!query) {
+            alert('Please enter a number or CNIC first!');
+            return;
+        }
+
+        resultsContainer.innerHTML = '';
+        loading.classList.remove('d-none');
+
+        try {
+            // فرنٹ اینڈ اب اصل ڈینو لنک کو کال نہیں کر رہا بلکہ ورسل کی اپنی داخلی سرور سائیڈ اے پی آئی کو کال کر رہا ہے!
+            const response = await fetch(`/api/search?server=${selectedServer}&query=${query}`);
+            const result = await response.json();
+
+            loading.classList.add('d-none');
+
+            if (result.status === "success" && result.DATA && result.DATA.length > 0) {
+                result.DATA.forEach(record => {
+                    const htmlBlock = `
+                        <div class="result-box p-3 mb-3 shadow">
+                            <div class="row text-start">
+                                <div class="col-sm-3 text-muted small fw-bold">NAME:</div>
+                                <div class="col-sm-9 text-info fw-bold">${record.NAME || 'N/A'}</div>
+                                <hr class="my-2 border-secondary opacity-25">
+                                <div class="col-sm-3 text-muted small fw-bold">NUMBER:</div>
+                                <div class="col-sm-9 text-white">${record.NUMBER || 'N/A'}</div>
+                                <hr class="my-2 border-secondary opacity-25">
+                                <div class="col-sm-3 text-muted small fw-bold">CNIC:</div>
+                                <div class="col-sm-9 text-white">${record.CNIC || 'N/A'}</div>
+                                <hr class="my-2 border-secondary opacity-25">
+                                <div class="col-sm-3 text-muted small fw-bold">ADDRESS:</div>
+                                <div class="col-sm-9 text-white-50 small">${record.ADRESS || 'N/A'}</div>
+                            </div>
+                        </div>
+                    `;
+                    resultsContainer.innerHTML += htmlBlock;
+                });
+            } else {
+                resultsContainer.innerHTML = `
+                    <div class="alert alert-danger text-center shadow" role="alert">
+                        <i class="fa-solid fa-triangle-exclamation"></i> ${result.error || 'No record found on this server.'}
+                    </div>`;
+            }
+        } catch (error) {
+            loading.classList.add('d-none');
+            resultsContainer.innerHTML = `
+                <div class="alert alert-danger text-center shadow" role="alert">
+                    <i class="fa-solid fa-circle-xmark"></i> Server timed out or request blocked. Please try another server!
+                </div>`;
+        }
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
